@@ -27,7 +27,7 @@ From the repository root, run the Python standard library server and open [local
 python -m http.server 3105 --bind 127.0.0.1
 ```
 
-The interface needs no build, Python packages or API keys. All assets are local. The browser calculates scores without sending or storing profiles. **Download results** saves a JSON file on your device.
+The interface needs no build, Python packages or API keys. All assets are local. The browser calculates scores without sending or storing profiles. **Download results** saves a JSON file on your device. **Load saved profile** restores all nine inputs from a result file up to 64 KB. The app recalculates the score and ignores any saved prediction. Invalid files leave your current inputs unchanged.
 
 1. Pick **Balanced**, **High load** or **Recovery**, then change any of the nine inputs. The simulator limits age and previous injuries to the ranges observed in the generated data.
 2. Read the score as the model’s probability of the synthetic high-risk label. A score above 50% before rounding produces that label. The three largest influences compare the score against replacing one input at a time with its training mean. For surface, both indicator columns return to their means. These differences in percentage points describe model behavior and cannot establish causation.

@@ -52,6 +52,7 @@ function formatScore(probability) {
 }
 
 function render() {
+  $("#restoreStatus").textContent = "";
   const values = currentProfile();
   for (const key of Object.keys(icons)) {
     $(`#${key}-value`).textContent = values[key];
@@ -231,3 +232,34 @@ window.addEventListener("hashchange", showView);
 applyPreset("balanced");
 compare("test");
 showView();
+
+// Restore only validated inputs. Always recompute the score with this model.
+const savedFile = $("#savedFile");
+$("#restore").onclick = () => savedFile.click();
+savedFile.onchange = async () => {
+  const file = savedFile.files[0];
+  if (!file) return;
+  $("#restore").disabled = true;
+  try {
+    if (file.size > 65536) throw Error();
+    const { profile } = JSON.parse(await file.text());
+    const keys = Object.keys(presets.balanced);
+    for (const key of keys) {
+      const input = profileForm.elements[key];
+      const value = profile[key];
+      if (key === "surface") {
+        if (![...input.options].some(option => option.value === value)) throw Error();
+      } else if (!Number.isInteger(value) || value < +input.min || value > +input.max) {
+        throw Error();
+      }
+    }
+    for (const key of keys) profileForm.elements[key].value = profile[key];
+    render();
+    $("#restoreStatus").textContent = "Profile loaded. Score recalculated.";
+  } catch {
+    $("#restoreStatus").textContent = "Choose a valid Stride Lab result file up to 64 KB.";
+  } finally {
+    savedFile.value = "";
+    $("#restore").disabled = false;
+  }
+};

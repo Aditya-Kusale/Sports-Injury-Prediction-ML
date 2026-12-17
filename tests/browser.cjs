@@ -71,6 +71,17 @@ const { predict } = require("../model.js");
       assert.equal(file.highRiskProbability, predict(file.profile).probability);
       await p.getByRole("button", { name: "Reset" }).click();
       assert.equal(await score(), "39.7%");
+      const upload = data => p.setInputFiles("#savedFile", {
+        name: "saved.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data))
+      });
+      await upload({...file, highRiskProbability: -1});
+      await p.waitForSelector("#restoreStatus:text('Profile loaded')");
+      assert.equal(await p.inputValue("#age"), "39");
+      assert.equal(await p.inputValue("#surface"), "Hard");
+      await upload({profile:{...file.profile,age:25,flexibility:11}});
+      await p.waitForSelector("#restoreStatus:text('Choose a valid')");
+      assert.equal(await p.inputValue("#age"), "39");
+      await p.click("#resetProfile");
       await p.getByRole("link", { name: "Model comparison" }).click();
       await p.waitForSelector("#comparisonView:visible");
       await audit();

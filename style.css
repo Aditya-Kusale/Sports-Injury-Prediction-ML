@@ -427,3 +427,7 @@ tbody td { background: #35392e; text-align: center; font-size: 18px; padding: 10
   #metricChoices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
   #metricChoices button { padding-inline: 3px; font-size: 12px; min-height: 40px }
 }
+#restore { background:#fff; min-height: 40px; color: var(--ink); border: 1px solid #cbd2bf; border-radius: 10px; font-size: 14px; margin-top: 8px; }
+#restore:hover { background: #eef4e5; }
+#restoreStatus { font-size: 13px; text-align: center; padding-top: 6px; }
+#restoreStatus:empty { display: none; }
