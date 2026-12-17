@@ -136,8 +136,12 @@
           </fieldset>
         </div>
         <p id="method" aria-live="polite"></p>
-        <div id="metrics"></div>
-        <p><strong>How to read these results</strong> &nbsp; F1 balances precision and recall. ROC-AUC measures how well the model ranks the two classes across thresholds. Higher values are better for every metric shown.</p>
+        <fieldset id="metricChoices">
+          <legend class="sr">Compare classifiers by metric</legend>
+          <button type="button" aria-pressed="true">All metrics</button>
+        </fieldset>
+        <div id="metrics" aria-live="polite"></div>
+        <p id="metricGuide"><strong>How to read these results</strong> &nbsp; F1 balances precision and recall. ROC-AUC measures how well the model ranks the two classes across thresholds. Higher values are better for every metric shown.</p>
       </section>
       <div class="grid">
         <section class="panel study">

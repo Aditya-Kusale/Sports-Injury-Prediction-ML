@@ -10,6 +10,13 @@ Explore the notebook’s logistic regression model in an interactive browser sim
 
 ![Stride Lab showing the balanced profile, its model score and the three largest influences](assets/simulator.jpg)
 
+<details>
+<summary>Compare model recall on synthetic test data</summary>
+
+![Compare model recall on synthetic test data](assets/comparison.png)
+
+</details>
+
 From the repository root, run the Python standard library server and open [localhost:3105](http://localhost:3105/).
 
 ```bash
@@ -20,7 +27,7 @@ The interface needs no build, Python packages or API keys. All assets are local.
 
 1. Pick **Balanced**, **High load** or **Recovery**, then change any of the nine inputs. The simulator limits age and previous injuries to the ranges observed in the generated data.
 2. Read the score as the model’s probability of the synthetic high-risk label. A score above 50% before rounding produces that label. The three largest influences compare the score against replacing one input at a time with its training mean. For surface, both indicator columns return to their means. These differences in percentage points describe model behavior and cannot establish causation.
-3. Open **Model comparison** to switch between the 200-record test split and the five-fold averages on all 1,000 records. The notebook chose the winning model using test F1, so the reported test result may be optimistic.
+3. Open **Model comparison** to switch between the 200-record test split and the five-fold averages on all 1,000 records. Choose a metric to rank all classifiers on a common scale and see their gaps from the leader. **All metrics** restores the complete results. The notebook chose the winning model using test F1, so the reported test result may be optimistic.
 
 ### Reproducing the browser results
 

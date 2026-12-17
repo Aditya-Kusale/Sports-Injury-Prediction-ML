@@ -141,6 +141,44 @@ const evaluations = [
   { name: "Random forest", test: [.73, .712963, .77, .740385, .83945], cv: [.713, .717414, .704, .709923, .79317] }
 ];
 
+const definitions = [
+  "Share of profiles assigned the correct label.",
+  "Of the profiles flagged as high risk, the share with that synthetic label.",
+  "Of the profiles labeled high risk, the share the model identified.",
+  "Harmonic mean of precision and recall. Both need to be high for a strong F1 score.",
+  "How often a high-risk example ranks above a low-risk example across decision thresholds."
+];
+const choices = $("#metricChoices");
+const guide = $("#metricGuide");
+const overviewGuide = guide.innerHTML;
+let focusMetric = -1;
+
+for (const name of metrics) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name;
+  choices.append(button);
+}
+const metricButtons = [...choices.querySelectorAll("button")];
+metricButtons.forEach((button, index) => button.addEventListener("click", () => {
+  focusMetric = index - 1;
+  compare($('[data-method][aria-pressed="true"]').dataset.method);
+}));
+
+function rankModels(method, index) {
+  const rows = evaluations.map(row => ({ name: row.name, score: row[method][index] }))
+    .sort((a, b) => b.score - a.score);
+  const digits = index === 4 ? 5 : 4;
+  return rows.map(({name, score}, rank) => `
+    <div class="ranking">
+      <span class="place">${rank + 1}</span>
+      <h3>${name}</h3>
+      <span class="track"><span style="width:${score * 100}%"></span></span>
+      <b>${score.toFixed(digits)}</b>
+      <small>${rank === 0 ? "Highest" : (rows[0].score - score).toFixed(digits) + " behind"}</small>
+    </div>`).join("");
+}
+
 function compare(method) {
   document.querySelectorAll("[data-method]").forEach(button => {
     button.setAttribute("aria-pressed", button.dataset.method === method);
@@ -148,6 +186,14 @@ function compare(method) {
   $("#method").textContent = method === "test"
     ? "Trained on 800 profiles and evaluated on 200. The majority-class baseline achieved 50% accuracy."
     : "Average across five stratified folds of the full 1,000-profile dataset. Each fold holds out 200 records.";
+  metricButtons.forEach((button, index) => button.setAttribute("aria-pressed", focusMetric === index - 1));
+  $("#metrics").classList.toggle("ranked", focusMetric !== -1);
+  if (focusMetric !== -1) {
+    $("#metrics").innerHTML = rankModels(method, focusMetric);
+    guide.innerHTML = `<strong>${metrics[focusMetric]}</strong> &nbsp; ${definitions[focusMetric]}`;
+    return;
+  }
+  guide.innerHTML = overviewGuide;
   $("#metrics").innerHTML = evaluations.map(row => `
     <div class="metric">
       <h3>${row.name}</h3>

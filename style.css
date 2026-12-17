@@ -398,3 +398,32 @@ tbody td { background: #35392e; text-align: center; font-size: 18px; padding: 10
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
 }
+
+#metricChoices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px }
+#metricChoices button {
+  font-size: 13px; min-height: 36px; padding: 6px 15px;
+  border: 1px solid #d8dfd1; border-radius: 30px;
+}
+#metricChoices button:hover { background: #f0f6e6 }
+#metricChoices button[aria-pressed=true] { color: var(--ink); background: var(--lime); border-color: var(--lime) }
+#metrics.ranked { grid-template-columns: 1fr; gap: 9px }
+.ranking {
+  display: grid; align-items: center; grid-template-columns: 30px 220px 1fr 78px 112px;
+  padding: 18px 20px; border-radius: 14px; gap: 12px; background: #f3f5ef;
+}
+.ranking:first-child { background: var(--ink); color: white }
+.place { text-align: center; font-size: 18px; font-weight: 800 }
+.ranking .track { background: #dce0d7; height: 12px }
+.ranking .track span { background: #68795e }
+.ranking b, .ranking small { text-align: right }
+.ranking:first-child .track { background: #383e31 }
+.ranking:first-child .track span { background: var(--lime) }
+.ranking:first-child .place, .ranking:first-child small { color: var(--lime) }
+@media (max-width: 850px) {
+  .ranking { grid-template-columns: 20px 1fr auto; padding: 15px; gap: 10px }
+  .ranking .track { grid-row: 2; grid-column: 1/3; height: 9px }
+  .ranking h3 { font-size: 14px }
+  .ranking small { font-size: 12px }
+  #metricChoices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px }
+  #metricChoices button { padding-inline: 3px; font-size: 12px; min-height: 40px }
+}
