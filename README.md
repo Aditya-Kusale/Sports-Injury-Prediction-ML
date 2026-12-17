@@ -1,5 +1,9 @@
 # 🏥 Sports Injury Prediction using Machine Learning
 
+**[Open dashboard](https://stride-lab-aditya.vercel.app/)** · [Compare models](https://stride-lab-aditya.vercel.app/#comparison) · [View notebook](SPORTSJINJURY.ipynb)
+
+Adjust the athlete profile in the simulator, then choose a metric in **Model comparison** and switch between test results and five-fold cross-validation. This educational dashboard uses synthetic data.
+
 ![Python](https://img.shields.io/badge/Python-3.x-blue)
 ![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Scikit--Learn-orange)
 ![License](https://img.shields.io/badge/License-MIT-green)
