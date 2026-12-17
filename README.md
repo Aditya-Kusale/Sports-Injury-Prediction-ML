@@ -28,6 +28,18 @@ The interface needs no build, Python packages or API keys. All assets are local.
 
 For the checked-in run, all 1,000 probabilities agreed with an independent scikit-learn fit within `1e-12`. Run `node --test tests/model.test.js` with Node.js 18+ for regression checks on representative cases, including all three surface encodings.
 
+### Optional browser checks
+
+With the local server running, use a second terminal in the project root.
+
+```sh
+npm install --no-save --package-lock=false playwright axe-core
+npx playwright install chromium
+node tests/browser.cjs
+```
+
+The suite exercises both views at four widths, checks keyboard controls and validation, verifies the JSON download against the model and scans for accessibility issues. Set `STRIDE_URL` to change the test server or `CHROMIUM_PATH` to use an installed Chromium.
+
 If you retrain, update each field’s mean, scale and coefficient in `model.js` in the order of `X.columns` using the fitted `scaler.mean_`, `scaler.scale_` and `model.coef_[0]` from the logistic regression pipeline. Also refresh the intercept, comparison metrics, confusion matrix and reference probabilities. The browser uses a static snapshot and will not pick up new notebook runs automatically.
 
 ## 📌 Project Overview

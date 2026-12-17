@@ -1,0 +1,90 @@
+const { chromium } = require("playwright");
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const { predict } = require("../model.js");
+(async () => {
+  const b = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+  });
+  try {
+    const p = await b.newPage();
+    p.setDefaultTimeout(20000);
+    const errors = [];
+    p.on("pageerror", (e) => errors.push(e));
+    for (const w of [1440, 390, 800, 320]) {
+      await p.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
+      await p.goto(process.env.STRIDE_URL || "http://127.0.0.1:3105/");
+      await p.evaluate(() => document.fonts.ready);
+      await p.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+      async function audit() {
+        const result = await p.evaluate(async () =>
+          (await axe.run()).violations.map((v) => [
+            v.id,
+            v.nodes.map((n) => n.target.join(" ")),
+          ]),
+        );
+        assert.deepEqual(result, []);
+        assert.equal(
+          await p.evaluate(() => document.documentElement.scrollWidth),
+          w,
+        );
+      }
+      await audit();
+      const score = () => p.locator("#score").innerText();
+      assert.equal(await score(), "39.7%");
+      await p.getByRole("button", { name: "High load" }).click();
+      assert.equal(await score(), "87.2%");
+      await p.getByRole("button", { name: "Recovery" }).click();
+      assert.equal(await score(), "9.1%");
+      await p.getByRole("button", { name: "Increase age" }).click();
+      assert.equal(await p.locator("#age").inputValue(), "24");
+      await p.locator("#age").fill("52");
+      assert(await p.locator("#error").isVisible());
+      assert(await p.locator("#save").isDisabled());
+      await p.locator("#age").fill("39");
+      assert(
+        await p.getByRole("button", { name: "Increase age" }).isDisabled(),
+      );
+      await p.locator("#injuries").fill("-1");
+      assert(await p.locator("#error").isVisible());
+      await p.locator("#injuries").fill("3");
+      assert(!(await p.locator("#error").isVisible()));
+      await p.locator("#surface").selectOption("Hard");
+      for (const range of await p.locator("input[type=range]").all()) {
+        const previous = await score();
+        await range.press("End");
+        assert.notEqual(previous, await score());
+      }
+      if (w <= 800) await p.locator(".compact").click();
+      await p.locator(".info").click();
+      assert(await p.locator("dialog").isVisible());
+      await p.keyboard.press("Escape");
+      assert(!(await p.locator("dialog").isVisible()));
+      const [download] = await Promise.all([
+        p.waitForEvent("download"),
+        p.locator("#save").click(),
+      ]);
+      const file = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+      assert.equal(file.profile.surface, "Hard");
+      assert.equal(file.profile.age, 39);
+      assert.equal(file.profile.injuries, 3);
+      assert.equal(file.highRiskProbability, predict(file.profile).probability);
+      await p.getByRole("button", { name: "Reset" }).click();
+      assert.equal(await score(), "39.7%");
+      await p.getByRole("link", { name: "Model comparison" }).click();
+      await p.waitForSelector("#comparisonView:visible");
+      await audit();
+      await p.getByRole("button", { name: "5-fold CV" }).click();
+      assert((await p.locator("#metrics").innerText()).includes("0.7545"));
+      await p.getByRole("button", { name: "Test set" }).click();
+      assert((await p.locator("#metrics").innerText()).includes("0.8000"));
+      await p.goBack();
+      await p.waitForSelector("#simulatorView:visible");
+      assert.equal(await score(), "39.7%");
+      console.log("tested", w);
+    }
+    assert.deepEqual(errors, []);
+  } finally {
+    await b.close();
+  }
+})();
