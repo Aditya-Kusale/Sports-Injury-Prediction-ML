@@ -1,0 +1,187 @@
+const $ = selector => document.querySelector(selector);
+const profileForm = $("#profile");
+const presets = {
+  balanced: { age: 25, injuries: 1, surface: "Grass", load: 6, fatigue: 6, sleep: 7, hydration: 6, nutrition: 6, flexibility: 5 },
+  high: { age: 30, injuries: 2, surface: "Hard", load: 9, fatigue: 8, sleep: 5, hydration: 6, nutrition: 7, flexibility: 5 },
+  recovery: { age: 23, injuries: 1, surface: "Synthetic", load: 4, fatigue: 4, sleep: 8, hydration: 7, nutrition: 6, flexibility: 6 }
+};
+const labels = {
+  age: "Age", injuries: "Previous injuries", surface: "Playing surface",
+  load: "Training load", fatigue: "Muscle fatigue", sleep: "Sleep quality",
+  hydration: "Hydration level", nutrition: "Nutrition score", flexibility: "Joint flexibility"
+};
+const icons = {
+  load: "dumbbell", fatigue: "battery", sleep: "moon",
+  hydration: "drop", nutrition: "apple", flexibility: "flex"
+};
+
+$(".ranges").innerHTML = Object.entries(icons).map(([field, icon]) => `
+  <div>
+    <label for="${field}">
+      <svg aria-hidden="true"><use href="#${icon}"/></svg>
+      ${labels[field]}<b id="${field}-value" aria-hidden="true"></b>
+    </label>
+    <input type="range" id="${field}" name="${field}" min="1" max="10" step="1">
+  </div>`).join("");
+
+const ticks = 60;
+$(".dial").innerHTML = Array.from({ length: ticks }, (_, i) =>
+  `<path d="M7 150h20" transform="rotate(${i * 180 / (ticks - 1)} 150 150)"/>`
+).join("");
+
+function currentProfile() {
+  const values = {};
+  for (const [key, value] of new FormData(profileForm)) {
+    values[key] = key === "surface" ? value : Number(value);
+  }
+  return values;
+}
+
+function applyPreset(name) {
+  for (const [field, value] of Object.entries(presets[name])) {
+    profileForm.elements[field].value = value;
+  }
+  render();
+}
+
+function formatScore(probability) {
+  const percent = probability * 100;
+  if (percent < 0.1) return "<0.1";
+  if (percent > 99.9) return ">99.9";
+  return percent.toFixed(1);
+}
+
+function render() {
+  const values = currentProfile();
+  for (const key of Object.keys(icons)) {
+    $(`#${key}-value`).textContent = values[key];
+    profileForm.elements[key].style.setProperty("--progress", `${(values[key] - 1) / 9 * 100}%`);
+  }
+
+  const valid = profileForm.checkValidity();
+  document.querySelectorAll("[data-profile]").forEach(button => {
+    const sample = presets[button.dataset.profile];
+    const selected = Object.keys(sample).every(key => values[key] === sample[key]);
+    button.setAttribute("aria-pressed", valid && selected);
+  });
+  document.querySelectorAll("[data-step]").forEach(button => {
+    const input = button.parentElement.querySelector("input");
+    button.disabled = button.dataset.step === "1" ? +input.value >= +input.max : +input.value <= +input.min;
+  });
+  $("#error").hidden = valid;
+  $("#error").textContent = valid ? "" : "Use whole numbers from 18 to 39 for age and 0 to 7 for previous injuries.";
+  $("#save").disabled = !valid;
+  $("#status").textContent = valid ? "Live" : "Paused";
+
+  const result = valid ? predict(values) : null;
+  const score = valid ? formatScore(result.probability) : "—";
+  const label = valid ? (result.highRisk ? "High risk" : "Low risk") : "Check inputs";
+  $("#prediction").classList.toggle("high", Boolean(result?.highRisk));
+  $("#score").textContent = score;
+  if (valid) {
+    const percent = document.createElement("small");
+    percent.textContent = "%";
+    $("#score").append(percent);
+  }
+  $("#classification").textContent = label;
+  $(".compact b").textContent = valid ? `${score}% · ${label}` : label;
+  document.querySelectorAll(".dial path").forEach((tick, i) => {
+    tick.classList.toggle("lit", valid && i < Math.round(ticks * result.probability));
+  });
+  $("#effects").innerHTML = valid ? result.effects.slice(0, 3).map(({ field, points }) => {
+    const value = Math.abs(points) < 0.05 ? "0.0" : (points > 0 ? "+" : "−") + Math.abs(points).toFixed(1);
+    return `<li>${labels[field]}
+      <span class="track" aria-hidden="true">
+        <span style="width:${Math.abs(points / result.effects[0].points) * 100}%"></span>
+      </span>
+      <b>${value} pp</b>
+    </li>`;
+  }).join("") : "<li>Complete the profile to see influences.</li>";
+}
+
+profileForm.addEventListener("submit", event => event.preventDefault());
+profileForm.addEventListener("input", render);
+profileForm.addEventListener("click", event => {
+  const { profile, step } = event.target.dataset;
+  if (profile) applyPreset(profile);
+  if (step) {
+    const input = event.target.parentElement.querySelector("input");
+    if (step === "1") input.stepUp();
+    else input.stepDown();
+    render();
+  }
+});
+$("#resetProfile").addEventListener("click", () => applyPreset("balanced"));
+$(".info").addEventListener("click", () => $("dialog").showModal());
+$("#save").addEventListener("click", () => {
+  if (!profileForm.reportValidity()) return;
+  const profile = currentProfile();
+  const result = predict(profile);
+  const record = {
+    purpose: "Synthetic data demonstration only. Never use for medical or training decisions.",
+    model: "Logistic regression",
+    profile,
+    highRiskProbability: result.probability,
+    predictedClass: result.highRisk ? "High risk" : "Low risk",
+    effectsInPercentagePointsVsTrainingMean: result.effects
+  };
+  const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "stride-lab-simulation.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+// Rows from the saved notebook outputs. Each series uses the same metric order.
+const metrics = ["Accuracy", "Precision", "Recall", "F1 score", "ROC-AUC"];
+const evaluations = [
+  { name: "Logistic regression", test: [.79, .763636, .84, .8, .8759], cv: [.756, .761128, .75, .754477, .83768] },
+  { name: "Support vector machine", test: [.765, .747664, .8, .772947, .8541], cv: [.74, .746296, .734, .738469, .81772] },
+  { name: "Random forest", test: [.73, .712963, .77, .740385, .83945], cv: [.713, .717414, .704, .709923, .79317] }
+];
+
+function compare(method) {
+  document.querySelectorAll("[data-method]").forEach(button => {
+    button.setAttribute("aria-pressed", button.dataset.method === method);
+  });
+  $("#method").textContent = method === "test"
+    ? "Trained on 800 profiles and evaluated on 200. The majority-class baseline achieved 50% accuracy."
+    : "Average across five stratified folds of the full 1,000-profile dataset. Each fold holds out 200 records.";
+  $("#metrics").innerHTML = evaluations.map(row => `
+    <div class="metric">
+      <h3>${row.name}</h3>
+      <dl>${row[method].map((value, i) => `
+        <div>
+          <dt>${metrics[i]}</dt>
+          <dd>${value.toFixed(metrics[i] === "ROC-AUC" ? 5 : 4)}<span class="track"><span style="width:${value * 100}%"></span></span></dd>
+        </div>`).join("")}
+      </dl>
+    </div>`).join("");
+}
+document.querySelectorAll("[data-method]").forEach(button => {
+  button.addEventListener("click", () => compare(button.dataset.method));
+});
+
+function showView() {
+  const comparison = location.hash === "#comparison";
+  $("#comparisonView").hidden = !comparison;
+  $("#simulatorView").hidden = comparison;
+  const title = comparison ? "Model comparison" : "Injury risk simulator";
+  $("h1").textContent = title;
+  document.title = title + " · Stride Lab";
+  $("#intro").textContent = comparison
+    ? "Compare three classifiers on the same synthetic athlete profiles."
+    : "Adjust an athlete’s profile to see how the model scores injury risk.";
+  document.querySelector("nav [aria-current]").removeAttribute("aria-current");
+  $(comparison ? 'nav [href="#comparison"]' : 'nav [href="#simulator"]').setAttribute("aria-current", "page");
+  if (comparison || location.hash === "#simulator") window.scrollTo(0, 0);
+}
+$(".skip").addEventListener("click", event => {
+  event.preventDefault();
+  $("#content").focus();
+});
+window.addEventListener("hashchange", showView);
+applyPreset("balanced");
+compare("test");
+showView();

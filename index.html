@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Injury risk simulator · Stride Lab</title>
+  <meta name="description" content="An interactive machine learning experiment with synthetic athlete profiles, a logistic regression simulator and model comparisons.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="model.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></symbol>
+      <symbol id="chart" viewBox="0 0 24 24"><path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+      <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12v4m0-8v.2"/></symbol>
+      <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h6l3-9 4 18 3-9h6"/></symbol>
+      <symbol id="runner" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m3 10 4-3 6 1 3 5 5-1m-8-4-4 6 6 2-1 6m-5-8-3 5H2"/></symbol>
+      <symbol id="dumbbell" viewBox="0 0 24 24"><path d="m4 11 9 9m-11-6 8 8M11 4l9 9m-6-11 8 8M8 16l8-8m-14 14 3-3M19 5l3-3"/></symbol>
+      <symbol id="battery" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2"/><path d="M22 10v4M6 10v4m4-4v4"/></symbol>
+      <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13a9 9 0 1 1-10-10 8 8 0 0 0 10 10zM17 3v5m-2.5-2.5h5"/></symbol>
+      <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2C9 8 5 10 5 15a7 7 0 0 0 14 0c0-5-4-7-7-13zm-3 13q0 2 2 3"/></symbol>
+      <symbol id="apple" viewBox="0 0 24 24"><path d="M12 8C8 5 3 7 3 12s3 11 9 8c6 3 9-3 9-8s-5-7-9-4zm0 0q0-4-3-5m4 2q1-4 5-3-1 3-5 3z"/></symbol>
+      <symbol id="flex" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="m3 6 9 4 9-4M12 10v5m0 0-8 6m8-6 8 6"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4m-8-13v12m-5-5 5 5 5-5"/></symbol>
+      <symbol id="flask" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6l-6 9q-2 3 2 3h12q4 0 2-3l-6-9V3M7 14h10"/></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip" href="#content">Skip to content</a>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="#simulator"><img src="assets/mark.svg" alt="" width="39" height="34"><span>Stride Lab</span></a>
+      <nav aria-label="Main">
+        <a href="#simulator" aria-current="page"><svg aria-hidden="true"><use href="#sliders"/></svg>Simulator</a>
+        <a href="#comparison"><svg aria-hidden="true"><use href="#chart"/></svg>Model comparison</a>
+      </nav>
+      <a class="github" href="https://github.com/Aditya-Kusale/Sports-Injury-Prediction-ML" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><path d="M12 1C5.92 1 1 5.92 1 12c0 4.86 3.15 8.98 7.52 10.43.55.1.75-.24.75-.53l-.01-2.06c-3.06.66-3.71-1.29-3.71-1.29-.5-1.27-1.22-1.61-1.22-1.61-.99-.69.08-.67.08-.67 1.1.08 1.68 1.14 1.68 1.14.98 1.68 2.57 1.19 3.2.91.1-.71.39-1.19.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.19 1.13-2.96-.11-.28-.49-1.4.11-2.92 0 0 .92-.29 3.03 1.13a10.54 10.54 0 0 1 5.51 0c2.1-1.42 3.02-1.13 3.02-1.13.6 1.52.22 2.64.11 2.92.71.77 1.13 1.76 1.13 2.96 0 4.23-2.57 5.16-5.02 5.43.4.34.75 1.01.75 2.04l-.01 3.02c0 .29.2.64.76.53A11 11 0 0 0 12 1z"/></svg>
+        GitHub <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
+    </div>
+  </header>
+  <main id="content" class="wrap" tabindex="-1">
+    <div class="hero">
+      <div class="eyebrow"><svg aria-hidden="true"><use href="#flask"/></svg>Synthetic data</div>
+      <h1>Injury risk simulator</h1>
+      <p id="intro">Adjust an athlete’s profile to see how the model scores injury risk.</p>
+    </div>
+    <noscript>Enable JavaScript to run the simulator in your browser.</noscript>
+    <div id="simulatorView" class="grid">
+      <a class="compact" href="#prediction"><span>Model score</span><b></b><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <section class="panel profile" aria-labelledby="profileTitle">
+        <div class="heading">
+          <h2 id="profileTitle"><svg aria-hidden="true"><use href="#runner"/></svg>Athlete profile</h2>
+          <button type="button" id="resetProfile"><svg aria-hidden="true"><use href="#reset"/></svg>Reset</button>
+        </div>
+        <form id="profile">
+          <fieldset class="presets">
+            <legend class="sr">Sample profiles</legend>
+            <button type="button" data-profile="balanced" aria-pressed="true">Balanced</button>
+            <button type="button" data-profile="high" aria-pressed="false">High load</button>
+            <button type="button" data-profile="recovery" aria-pressed="false">Recovery</button>
+          </fieldset>
+          <div class="fields">
+            <div>
+              <label for="age">Age <span>(years)</span></label>
+              <div class="stepper">
+                <button type="button" aria-label="Decrease age" data-step="-1">−</button>
+                <input type="number" id="age" name="age" min="18" max="39" value="25" required inputmode="numeric">
+                <button type="button" aria-label="Increase age" data-step="1">+</button>
+              </div>
+            </div>
+            <div>
+              <label for="injuries">Previous injuries</label>
+              <div class="stepper">
+                <button type="button" aria-label="Decrease previous injuries" data-step="-1">−</button>
+                <input type="number" id="injuries" name="injuries" min="0" max="7" value="1" required inputmode="numeric">
+                <button type="button" aria-label="Increase previous injuries" data-step="1">+</button>
+              </div>
+            </div>
+            <div>
+              <label for="surface">Playing surface</label>
+              <div class="select">
+                <select id="surface" name="surface">
+                  <option>Grass</option>
+                  <option>Hard</option>
+                  <option>Synthetic</option>
+                </select>
+                <svg aria-hidden="true"><use href="#down"/></svg>
+              </div>
+            </div>
+          </div>
+          <p id="error" role="alert" hidden></p>
+          <div class="scales">
+            <h3>Training &amp; recovery</h3>
+            <span>1 = lowest &nbsp;·&nbsp; 10 = highest</span>
+          </div>
+          <div class="ranges"></div>
+        </form>
+      </section>
+      <section id="prediction" class="panel prediction" aria-labelledby="predictionTitle">
+        <div class="heading">
+          <h2 id="predictionTitle"><svg aria-hidden="true"><use href="#pulse"/></svg>Model prediction</h2>
+          <div id="status">Live</div>
+        </div>
+        <div class="gauge">
+          <svg class="dial" aria-hidden="true" viewBox="0 0 300 162"></svg>
+          <div class="reading" role="status" aria-atomic="true">
+            <span class="sr">Score for the high-risk class</span>
+            <strong id="score"></strong>
+            <span id="classification"></span>
+          </div>
+          <div class="endpoints" aria-hidden="true"><span>0%</span><span>100%</span></div>
+        </div>
+        <div class="factors">
+          <h3>Top influences <button class="info" aria-label="How influences are calculated" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#info"/></svg></button></h3>
+          <ul id="effects"></ul>
+        </div>
+        <button id="save"><svg aria-hidden="true"><use href="#download"/></svg>Download results</button>
+      </section>
+    </div>
+    <div id="comparisonView" hidden>
+      <section class="panel comparison" aria-labelledby="comparisonTitle">
+        <div class="heading">
+          <h2 id="comparisonTitle"><svg aria-hidden="true"><use href="#chart"/></svg>Performance</h2>
+          <fieldset class="presets">
+            <legend class="sr">Evaluation method</legend>
+            <button type="button" data-method="test" aria-pressed="true">Test set</button>
+            <button type="button" data-method="cv" aria-pressed="false">5-fold CV</button>
+          </fieldset>
+        </div>
+        <p id="method" aria-live="polite"></p>
+        <div id="metrics"></div>
+        <p><strong>How to read these results</strong> &nbsp; F1 balances precision and recall. ROC-AUC measures how well the model ranks the two classes across thresholds. Higher values are better for every metric shown.</p>
+      </section>
+      <div class="grid">
+        <section class="panel study">
+          <h2>Inside the experiment</h2>
+          <p>The notebook generates 1,000 synthetic profiles. A formula combines training, past injuries and recovery with random noise. The 500 scores above the median get the high-risk label.</p>
+          <p>The simulator uses the logistic regression model, which had the highest F1 in both evaluations. It encodes the playing surface, scales the ten resulting features and uses a sigmoid to map the weighted sum to a probability. A score above 50% gives the high-risk label.</p>
+          <a href="https://github.com/Aditya-Kusale/Sports-Injury-Prediction-ML/blob/main/SPORTSJINJURY.ipynb" target="_blank" rel="noopener noreferrer">Explore the notebook <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </section>
+        <section class="panel matrix">
+          <h2>Logistic regression</h2>
+          <p>200 test records grouped by label and prediction</p>
+          <table>
+            <thead><tr><td></td><th scope="col">Predicted low</th><th scope="col">Predicted high</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Actual low</th><td class="match">74</td><td>26</td></tr>
+              <tr><th scope="row">Actual high</th><td>16</td><td class="match">84</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+    <p class="note"><svg aria-hidden="true"><use href="#info"/></svg><span>This model uses synthetic data for education only. Never use its scores for medical or training decisions.</span></p>
+  </main>
+  <footer class="wrap"><a href="https://github.com/Aditya-Kusale">Aditya Kusale <svg aria-hidden="true"><use href="#arrow"/></svg></a><span>Sports Injury Prediction · Machine Learning</span></footer>
+  <dialog aria-labelledby="dialogTitle">
+    <form method="dialog"><button aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button></form>
+    <h2 id="dialogTitle">Reading the prediction</h2>
+    <p>The logistic regression model estimates how likely this synthetic profile is to receive the high-risk label. The model assigns that label above 50% before rounding. It cannot estimate an actual person’s chances of injury.</p>
+    <h3>Top influences</h3>
+    <p>Each value compares the current score with the score when that input alone is replaced by its training average. For surface, both encoded values are averaged. The three largest differences appear in percentage points (pp).</p>
+    <p>For example, +5 pp means the score is five points higher with that input. The differences do not add up to the total score or imply cause and effect.</p>
+  </dialog>
+</body>
+</html>

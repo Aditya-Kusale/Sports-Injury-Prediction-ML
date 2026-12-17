@@ -4,6 +4,32 @@
 ![Machine Learning](https://img.shields.io/badge/Machine%20Learning-Scikit--Learn-orange)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
+## Try Stride Lab
+
+Explore the notebook’s logistic regression model in an interactive browser simulator. **All profiles are synthetic. Never use this experiment for medical or training decisions.**
+
+![Stride Lab showing the balanced profile, its model score and the three largest influences](assets/simulator.jpg)
+
+From the repository root, run the Python standard library server and open [localhost:3105](http://localhost:3105/).
+
+```bash
+python -m http.server 3105 --bind 127.0.0.1
+```
+
+The interface needs no build, Python packages or API keys. All assets are local. The browser calculates scores without sending or storing profiles. **Download results** saves a JSON file on your device.
+
+1. Pick **Balanced**, **High load** or **Recovery**, then change any of the nine inputs. The simulator limits age and previous injuries to the ranges observed in the generated data.
+2. Read the score as the model’s probability of the synthetic high-risk label. A score above 50% before rounding produces that label. The three largest influences compare the score against replacing one input at a time with its training mean. For surface, both indicator columns return to their means. These differences in percentage points describe model behavior and cannot establish causation.
+3. Open **Model comparison** to switch between the 200-record test split and the five-fold averages on all 1,000 records. The notebook chose the winning model using test F1, so the reported test result may be optimistic.
+
+### Reproducing the browser results
+
+[`model.js`](model.js) contains a numeric snapshot of the fitted scaler and logistic regression weights from [the notebook](SPORTSJINJURY.ipynb). Grass is the reference surface. The browser never loads a pickle. [`app.js`](app.js) contains the recorded comparison metrics, and [`index.html`](index.html) shows the test confusion matrix.
+
+For the checked-in run, all 1,000 probabilities agreed with an independent scikit-learn fit within `1e-12`. Run `node --test tests/model.test.js` with Node.js 18+ for regression checks on representative cases, including all three surface encodings.
+
+If you retrain, update each field’s mean, scale and coefficient in `model.js` in the order of `X.columns` using the fitted `scaler.mean_`, `scaler.scale_` and `model.coef_[0]` from the logistic regression pipeline. Also refresh the intercept, comparison metrics, confusion matrix and reference probabilities. The browser uses a static snapshot and will not pick up new notebook runs automatically.
+
 ## 📌 Project Overview
 
 Sports injuries can be influenced by multiple factors such as training load, previous injuries, muscle fatigue, sleep quality, nutrition, hydration, and joint flexibility.
@@ -144,6 +170,13 @@ Sports-Injury-Prediction-ML/
 ├── requirements.txt
 ├── .gitignore
 ├── SPORTSJINJURY.ipynb
+├── index.html
+├── style.css
+├── app.js
+├── model.js
+├── assets/
+├── tests/
+│   └── model.test.js
 │
 ├── models/
 │   └── injury_risk_pipeline.pkl
@@ -322,7 +355,6 @@ Possible future improvements include:
 * Explainable AI techniques such as SHAP
 * Deep Learning approaches
 * Deployment using Streamlit
-* Building a web-based prediction interface
 
 ---
 
@@ -358,3 +390,5 @@ Consider giving the repository a star!
 ## 📄 License
 
 This project is licensed under the MIT License © 2026 Aditya Kusale. See the [LICENSE](LICENSE) file for details.
+
+The bundled [Anton](assets/anton-OFL.txt) and [Manrope](assets/manrope-OFL.txt) fonts are distributed under the SIL Open Font License 1.1.
