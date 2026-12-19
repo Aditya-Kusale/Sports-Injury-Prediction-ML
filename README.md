@@ -29,7 +29,7 @@ python -m http.server 3105 --bind 127.0.0.1
 
 The interface needs no build, Python packages or API keys. All assets are local. The browser calculates scores without sending or storing profiles. **Download results** saves a JSON file on your device. **Load saved profile** restores all nine inputs from a result file up to 64 KB. The app recalculates the score and ignores any saved prediction. Invalid files leave your current inputs unchanged.
 
-1. Pick **Balanced**, **High load** or **Recovery**, then change any of the nine inputs. The simulator limits age and previous injuries to the ranges observed in the generated data.
+1. Pick **Balanced**, **High load** or **Recovery**, then change any of the nine inputs. The simulator accepts whole numbers from 18 to 39 for age and 0 to 7 for previous injuries. On small screens, select **Check inputs** in the score bar to jump to the first invalid field. The score and download resume once both fields are valid.
 2. Read the score as the model’s probability of the synthetic high-risk label. A score above 50% before rounding produces that label. The three largest influences compare the score against replacing one input at a time with its training mean. For surface, both indicator columns return to their means. These differences in percentage points describe model behavior and cannot establish causation.
 3. Open **Model comparison** to switch between the 200-record test split and the five-fold averages on all 1,000 records. Choose a metric to rank all classifiers on a common scale and see their gaps from the leader. **All metrics** restores the complete results. The notebook chose the winning model using test F1, so the reported test result may be optimistic.
 

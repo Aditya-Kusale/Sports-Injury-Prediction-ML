@@ -62,7 +62,7 @@ button, a {
   text-decoration: none;
   transition: background-color .16s, color .16s;
 }
-button:disabled { opacity: .5; cursor: default }
+button:disabled, #restore[aria-disabled="true"] { opacity: .5; cursor: default }
 button:hover:not(:disabled), a:hover { color: #526427 }
 .wrap { width: min(1160px, 92%); margin-inline: auto }
 header { background: #fff; border-bottom: 1px solid var(--border) }

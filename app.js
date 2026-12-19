@@ -67,8 +67,21 @@ function render() {
   });
   document.querySelectorAll("[data-step]").forEach(button => {
     const input = button.parentElement.querySelector("input");
-    button.disabled = button.dataset.step === "1" ? +input.value >= +input.max : +input.value <= +input.min;
+    const atLimit = button.dataset.step === "1" ? +input.value >= +input.max : +input.value <= +input.min;
+    if (atLimit && document.activeElement === button) input.focus();
+    button.disabled = atLimit;
   });
+  const invalid = profileForm.querySelector("input:invalid");
+  $(".compact").setAttribute("href", invalid ? "#" + invalid.id : "#prediction");
+  for (const input of profileForm.querySelectorAll('input[type="number"]')) {
+    if (input.validity.valid) {
+      input.removeAttribute("aria-invalid");
+      input.removeAttribute("aria-describedby");
+    } else {
+      input.setAttribute("aria-invalid", "true");
+      input.setAttribute("aria-describedby", "error");
+    }
+  }
   $("#error").hidden = valid;
   $("#error").textContent = valid ? "" : "Use whole numbers from 18 to 39 for age and 0 to 7 for previous injuries.";
   $("#save").disabled = !valid;
@@ -235,11 +248,14 @@ showView();
 
 // Restore only validated inputs. Always recompute the score with this model.
 const savedFile = $("#savedFile");
-$("#restore").onclick = () => savedFile.click();
+const restore = $("#restore");
+restore.onclick = () => {
+  if (!restore.hasAttribute("aria-disabled")) savedFile.click();
+};
 savedFile.onchange = async () => {
   const file = savedFile.files[0];
   if (!file) return;
-  $("#restore").disabled = true;
+  restore.setAttribute("aria-disabled", "true");
   try {
     if (file.size > 65536) throw Error();
     const { profile } = JSON.parse(await file.text());
@@ -260,6 +276,6 @@ savedFile.onchange = async () => {
     $("#restoreStatus").textContent = "Choose a valid Stride Lab result file up to 64 KB.";
   } finally {
     savedFile.value = "";
-    $("#restore").disabled = false;
+    restore.removeAttribute("aria-disabled");
   }
 };

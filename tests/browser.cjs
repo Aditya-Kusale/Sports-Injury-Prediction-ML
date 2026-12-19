@@ -41,13 +41,24 @@ const { predict } = require("../model.js");
       await p.locator("#age").fill("52");
       assert(await p.locator("#error").isVisible());
       assert(await p.locator("#save").isDisabled());
-      await p.locator("#age").fill("39");
+      assert.equal(await p.getAttribute("#age", "aria-describedby"), "error");
+      if (w <= 800) {
+        await p.locator(".compact").press("Enter");
+        await p.waitForSelector("#age:focus");
+      }
+      await p.locator("#age").fill("38");
+      await p.getByRole("button", { name: "Increase age" }).press("Enter");
+      assert.equal(await p.inputValue("#age"), "39");
+      assert(await p.locator("#age:focus").count());
+      assert.equal(await p.getAttribute("#age", "aria-invalid"), null);
       assert(
         await p.getByRole("button", { name: "Increase age" }).isDisabled(),
       );
       await p.locator("#injuries").fill("-1");
       assert(await p.locator("#error").isVisible());
+      assert.equal(await p.getAttribute(".compact", "href"), "#injuries");
       await p.locator("#injuries").fill("3");
+      assert.equal(await p.getAttribute(".compact", "href"), "#prediction");
       assert(!(await p.locator("#error").isVisible()));
       await p.locator("#surface").selectOption("Hard");
       for (const range of await p.locator("input[type=range]").all()) {
@@ -74,12 +85,14 @@ const { predict } = require("../model.js");
       const upload = data => p.setInputFiles("#savedFile", {
         name: "saved.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data))
       });
+      await p.focus("#restore");
       await upload({...file, highRiskProbability: -1});
       await p.waitForSelector("#restoreStatus:text('Profile loaded')");
       assert.equal(await p.inputValue("#age"), "39");
       assert.equal(await p.inputValue("#surface"), "Hard");
       await upload({profile:{...file.profile,age:25,flexibility:11}});
       await p.waitForSelector("#restoreStatus:text('Choose a valid')");
+      assert(await p.locator("#restore:focus").count());
       assert.equal(await p.inputValue("#age"), "39");
       await p.click("#resetProfile");
       await p.getByRole("link", { name: "Model comparison" }).click();
