@@ -51,7 +51,17 @@ function formatScore(probability) {
   return percent.toFixed(1);
 }
 
+const savedFile = $("#savedFile");
+const restore = $("#restore");
+
+function clearRestore() {
+  savedFile.value = "";
+  restore.removeAttribute("aria-disabled");
+}
+
 function render() {
+  // A later edit, preset or reset takes precedence over a pending file read.
+  if (savedFile.files.length) clearRestore();
   $("#restoreStatus").textContent = "";
   const values = currentProfile();
   for (const key of Object.keys(icons)) {
@@ -223,8 +233,9 @@ document.querySelectorAll("[data-method]").forEach(button => {
   button.addEventListener("click", () => compare(button.dataset.method));
 });
 
-function showView() {
+function showView(event) {
   const comparison = location.hash === "#comparison";
+  const changed = $("#simulatorView").hidden !== comparison;
   $("#comparisonView").hidden = !comparison;
   $("#simulatorView").hidden = comparison;
   const title = comparison ? "Model comparison" : "Injury risk simulator";
@@ -235,7 +246,16 @@ function showView() {
     : "Adjust an athlete’s profile to see how the model scores injury risk.";
   document.querySelector("nav [aria-current]").removeAttribute("aria-current");
   $(comparison ? 'nav [href="#comparison"]' : 'nav [href="#simulator"]').setAttribute("aria-current", "page");
-  if (comparison || location.hash === "#simulator") window.scrollTo(0, 0);
+  // Back can return to the mobile score or an input targeted by validation.
+  if (event && changed && !comparison) {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.matches("#prediction, #profile input")) {
+      target.focus();
+      return;
+    }
+  }
+  if (comparison || location.hash === "#simulator" || changed) window.scrollTo(0, 0);
+  if (event && changed) $("h1").focus({ preventScroll: true });
 }
 $(".skip").addEventListener("click", event => {
   event.preventDefault();
@@ -247,8 +267,6 @@ compare("test");
 showView();
 
 // Restore only validated inputs. Always recompute the score with this model.
-const savedFile = $("#savedFile");
-const restore = $("#restore");
 restore.onclick = () => {
   if (!restore.hasAttribute("aria-disabled")) savedFile.click();
 };
@@ -258,7 +276,9 @@ savedFile.onchange = async () => {
   restore.setAttribute("aria-disabled", "true");
   try {
     if (file.size > 65536) throw Error();
-    const { profile } = JSON.parse(await file.text());
+    const text = await file.text();
+    if (savedFile.files[0] !== file) return;
+    const { profile } = JSON.parse(text);
     const keys = Object.keys(presets.balanced);
     for (const key of keys) {
       const input = profileForm.elements[key];
@@ -273,9 +293,9 @@ savedFile.onchange = async () => {
     render();
     $("#restoreStatus").textContent = "Profile loaded. Score recalculated.";
   } catch {
+    if (savedFile.files[0] !== file) return;
     $("#restoreStatus").textContent = "Choose a valid Stride Lab result file up to 64 KB.";
   } finally {
-    savedFile.value = "";
-    restore.removeAttribute("aria-disabled");
+    if (savedFile.files[0] === file) clearRestore();
   }
 };

@@ -94,9 +94,27 @@ const { predict } = require("../model.js");
       await p.waitForSelector("#restoreStatus:text('Choose a valid')");
       assert(await p.locator("#restore:focus").count());
       assert.equal(await p.inputValue("#age"), "39");
-      await p.click("#resetProfile");
-      await p.getByRole("link", { name: "Model comparison" }).click();
+      // Finish a valid read after Reset, even when the file is slow.
+      await p.evaluate(async record => {
+        const input = document.querySelector("#savedFile");
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(["{}"], "late.json"));
+        input.files = transfer.files;
+        let finish;
+        input.files[0].text = () => new Promise(resolve => { finish = resolve; });
+        const pending = input.onchange();
+        document.querySelector("#resetProfile").click();
+        finish(JSON.stringify(record));
+        await pending;
+      }, file);
+      assert.equal(await score(), "39.7%");
+      assert.equal(await p.locator("#restoreStatus").textContent(), "");
+      assert(await p.locator("#restore").isEnabled());
+      await p.getByRole("link", { name: "Model comparison" }).press("Enter");
       await p.waitForSelector("#comparisonView:visible");
+      assert(await p.locator("h1:focus").count());
+      await p.keyboard.press("Tab");
+      assert(await p.locator('[data-method="test"]:focus').count());
       await audit();
       await p.getByRole("button", { name: "5-fold CV" }).click();
       assert.equal(await p.locator('[data-method="cv"]').evaluate(el => getComputedStyle(el).transitionDuration), "0s");
@@ -113,6 +131,8 @@ const { predict } = require("../model.js");
       assert.equal(await p.locator(".metric").count(), 3);
       await p.goBack();
       await p.waitForSelector("#simulatorView:visible");
+      const destination = w <= 800 ? "#prediction" : "h1";
+      assert(await p.locator(destination + ":focus").count());
       assert.equal(await score(), "39.7%");
       console.log("tested", w);
     }
