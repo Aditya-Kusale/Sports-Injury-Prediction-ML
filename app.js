@@ -48,7 +48,9 @@ function formatScore(probability) {
   const percent = probability * 100;
   if (percent < 0.1) return "<0.1";
   if (percent > 99.9) return ">99.9";
-  return percent.toFixed(1);
+  const rounded = percent.toFixed(1);
+  if (rounded === "50.0" && percent !== 50) return percent > 50 ? ">50" : "<50";
+  return rounded;
 }
 
 const savedFile = $("#savedFile");

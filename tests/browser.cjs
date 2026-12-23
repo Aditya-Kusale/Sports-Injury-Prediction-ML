@@ -32,6 +32,19 @@ const { predict } = require("../model.js");
       await audit();
       const score = () => p.locator("#score").innerText();
       assert.equal(await score(), "39.7%");
+      // These two profiles both round to 50.0% but have opposite classifications.
+      await p.fill("#injuries", "2");
+      for (const [age, load, fatigue, display, label] of [
+        ["19", "10", "2", ">50%", "High risk"],
+        ["21", "1", "10", "<50%", "Low risk"],
+      ]) {
+        await p.fill("#age", age);
+        await p.fill("#load", load);
+        await p.fill("#fatigue", fatigue);
+        assert.equal(await score(), display);
+        assert.equal(await p.innerText("#classification"), label);
+        if (w <= 800) assert.equal(await p.innerText(".compact b"), display + " · " + label);
+      }
       await p.getByRole("button", { name: "High load" }).click();
       assert.equal(await score(), "87.2%");
       await p.getByRole("button", { name: "Recovery" }).click();
