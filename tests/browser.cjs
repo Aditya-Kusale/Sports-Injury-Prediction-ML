@@ -149,6 +149,29 @@ const { predict } = require("../model.js");
       assert.equal(await score(), "39.7%");
       console.log("tested", w);
     }
+    // Reverse tabbing can leave controls behind the sticky score in landscape.
+    for (const [width, height] of [[768, 600], [800, 375]]) {
+      await p.setViewportSize({ width, height });
+      await p.goto(process.env.STRIDE_URL || "http://127.0.0.1:3105/");
+      await p.evaluate(() => document.fonts.ready);
+      await p.focus("#save");
+      for (let step = 0; step < 30; step++) {
+        await p.keyboard.press("Shift+Tab");
+        const { done, top, bottom, name } = await p.evaluate(() => {
+          const control = document.activeElement;
+          const score = document.querySelector(".compact");
+          return {
+            done: control === score,
+            top: control.getBoundingClientRect().top,
+            bottom: score.getBoundingClientRect().bottom,
+            name: control.id || control.getAttribute("aria-label") || control.textContent,
+          };
+        });
+        if (done) break;
+        assert(top >= bottom, `${name} is obscured by the score at ${width}px`);
+      }
+      assert(await p.locator(".compact:focus").count());
+    }
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

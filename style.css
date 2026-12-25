@@ -338,8 +338,9 @@ tbody td { background: #35392e; text-align: center; font-size: 18px; padding: 10
   .compact b { margin-left: auto; color: var(--lime) }
   .compact:hover { color: #fff }
   .compact:has(~ .high) b { color: #ffad6e }
-  #prediction { scroll-margin-top: 74px }
-  input { scroll-margin: 80px 0 }
+  /* Leave the sticky score clear of focused controls and fragment targets. */
+  html:has(#simulatorView:not([hidden])) { scroll-padding-top: 80px }
+  input { scroll-margin-bottom: 80px }
   .panel { padding: 24px }
   .gauge { width: min(290px, 100%) }
   .fields label, .ranges label { font-size: 14px }
