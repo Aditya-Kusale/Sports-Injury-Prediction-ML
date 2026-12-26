@@ -154,6 +154,17 @@ const { predict } = require("../model.js");
       await p.setViewportSize({ width, height });
       await p.goto(process.env.STRIDE_URL || "http://127.0.0.1:3105/");
       await p.evaluate(() => document.fonts.ready);
+      await p.locator(".compact").press("Enter");
+      // Scroll back to the navigation before switching views.
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.locator('nav [href="#comparison"]').press("Enter");
+      await p.waitForSelector("#comparisonView:visible");
+      await p.goBack();
+      await p.waitForSelector("#prediction:focus");
+      const heading = await p.locator("#predictionTitle").boundingBox();
+      const bar = await p.locator(".compact").boundingBox();
+      assert(heading.y >= bar.y + bar.height && heading.y + heading.height <= height,
+        `Back hides the prediction heading at ${width}×${height}`);
       await p.focus("#save");
       for (let step = 0; step < 30; step++) {
         await p.keyboard.press("Shift+Tab");

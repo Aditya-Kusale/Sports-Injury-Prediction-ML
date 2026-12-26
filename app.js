@@ -253,6 +253,8 @@ function showView(event) {
     const target = document.getElementById(location.hash.slice(1));
     if (target?.matches("#prediction, #profile input")) {
       target.focus();
+      // Centering a tall panel can hide its heading behind the sticky score.
+      if (target.id === "prediction") target.scrollIntoView({ block: "start" });
       return;
     }
   }
