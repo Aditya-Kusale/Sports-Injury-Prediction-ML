@@ -147,6 +147,12 @@ const { predict } = require("../model.js");
       const destination = w <= 800 ? "#prediction" : "h1";
       assert(await p.locator(destination + ":focus").count());
       assert.equal(await score(), "39.7%");
+      await p.locator(".info").press("Enter");
+      await p.waitForSelector("dialog[open]");
+      await p.goForward();
+      await p.waitForSelector("#comparisonView:visible");
+      assert.equal(await p.locator("dialog[open]").count(), 0);
+      assert(await p.locator("h1:focus").count());
       console.log("tested", w);
     }
     // Reverse tabbing can leave controls behind the sticky score in landscape.

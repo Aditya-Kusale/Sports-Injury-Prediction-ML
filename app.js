@@ -238,6 +238,7 @@ document.querySelectorAll("[data-method]").forEach(button => {
 function showView(event) {
   const comparison = location.hash === "#comparison";
   const changed = $("#simulatorView").hidden !== comparison;
+  if (changed) $("dialog[open]")?.close();
   $("#comparisonView").hidden = !comparison;
   $("#simulatorView").hidden = comparison;
   const title = comparison ? "Model comparison" : "Injury risk simulator";
