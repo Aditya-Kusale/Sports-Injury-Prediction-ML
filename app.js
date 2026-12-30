@@ -61,6 +61,15 @@ function clearRestore() {
   restore.removeAttribute("aria-disabled");
 }
 
+// Browsers tolerate small step mismatches, and Number can round a fraction
+// to an integer. Check the typed digits so a saved profile can be restored.
+function isWholeNumber(text) {
+  const [mantissa, exponent = "0"] = text.replace(/^-/, "").split(/e/i);
+  const [whole, fraction = ""] = mantissa.split(".");
+  const significant = (whole + fraction).replace(/0+$/, "");
+  return !significant || significant.length <= whole.length + Number(exponent);
+}
+
 function render() {
   // A later edit, preset or reset takes precedence over a pending file read.
   if (savedFile.files.length) clearRestore();
@@ -71,6 +80,9 @@ function render() {
     profileForm.elements[key].style.setProperty("--progress", `${(values[key] - 1) / 9 * 100}%`);
   }
 
+  for (const input of profileForm.querySelectorAll('input[type="number"]')) {
+    input.setCustomValidity(isWholeNumber(input.value) ? "" : "Enter a whole number.");
+  }
   const valid = profileForm.checkValidity();
   document.querySelectorAll("[data-profile]").forEach(button => {
     const sample = presets[button.dataset.profile];

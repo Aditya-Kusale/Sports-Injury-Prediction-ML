@@ -32,6 +32,21 @@ const { predict } = require("../model.js");
       await audit();
       const score = () => p.locator("#score").innerText();
       assert.equal(await score(), "39.7%");
+      // Native step checks can accept fractions that the restore path rejects.
+      for (const [field, fraction] of [
+        ["#age", "25.00000001"],
+        ["#age", "25.000000000000001"],
+        ["#injuries", "1e-9"],
+      ]) {
+        await p.fill(field, fraction);
+        assert.equal(await score(), "—");
+        assert(await p.isDisabled("#save"));
+        assert.equal(await p.getAttribute(field, "aria-invalid"), "true");
+        assert.equal(await p.getAttribute(".compact", "href"), field);
+        await p.fill(field, field === "#age" ? "2.5e1" : "1.00");
+        assert.equal(await score(), "39.7%");
+        assert(await p.isEnabled("#save"));
+      }
       // These two profiles both round to 50.0% but have opposite classifications.
       await p.fill("#injuries", "2");
       for (const [age, load, fatigue, display, label] of [
