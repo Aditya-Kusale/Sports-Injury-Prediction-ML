@@ -295,7 +295,14 @@ savedFile.onchange = async () => {
     if (file.size > 65536) throw Error();
     const text = await file.text();
     if (savedFile.files[0] !== file) return;
-    const { profile } = JSON.parse(text);
+    // A fraction can round to an integer before the range checks below.
+    // Modern JSON revivers expose the original digits, including exponents.
+    const { profile } = JSON.parse(text, (key, value, context) => {
+      if (Number.isInteger(value) && context?.source && !isWholeNumber(context.source)) {
+        return NaN;
+      }
+      return value;
+    });
     const keys = Object.keys(presets.balanced);
     for (const key of keys) {
       const input = profileForm.elements[key];

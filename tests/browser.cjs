@@ -122,6 +122,19 @@ const { predict } = require("../model.js");
       await p.waitForSelector("#restoreStatus:text('Choose a valid')");
       assert(await p.locator("#restore:focus").count());
       assert.equal(await p.inputValue("#age"), "39");
+      // Use raw JSON so the test itself does not round the input first.
+      const uploadAge = literal => p.setInputFiles("#savedFile", {
+        name: "age.json", mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(file).replace('"age":39', '"age":' + literal))
+      });
+      await p.click("#resetProfile");
+      await uploadAge("38.99999999999999999");
+      await p.waitForSelector("#restoreStatus:text('Choose a valid')");
+      assert.equal(await p.inputValue("#age"), "25");
+      assert.equal(await score(), "39.7%");
+      await uploadAge("3.9e1");
+      await p.waitForSelector("#restoreStatus:text('Profile loaded')");
+      assert.equal(await p.inputValue("#age"), "39");
       // Finish a valid read after Reset, even when the file is slow.
       await p.evaluate(async record => {
         const input = document.querySelector("#savedFile");
